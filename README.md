@@ -1,12 +1,26 @@
 # MyCineList
 
-MyCineList is a full-stack web application that allows users to discover movies, rate them, and build personalized movie lists. Users can sign in with Google, search for movies, assign ratings, manage their watchlist, and share their movie collection with others.
+Find movies, rate what you watch, and share a list that stays up to date as your ratings change.
 
-## Live Demo
+**JavaScript, Express, MongoDB** · [Open live site](https://mycinelist-cyan.vercel.app/)
 
-**[View MyCineList](https://mycinelist-cyan.vercel.app/)**
+[![MyCineList interface](docs/preview.png)](https://mycinelist-cyan.vercel.app/)
 
-Discover is served from the Vercel CDN. Search, sign-in, and saved lists run on Vercel Functions using TMDB and MongoDB.
+## From user feedback to a feature
+
+Early users wanted to exchange movie recommendations. I added read-only links that fetch the latest list whenever someone opens one. Friends can revisit the same link after a rating changes. I also redesigned the interface based on feedback and walked users through sharing their lists.
+
+```mermaid
+flowchart LR
+  A[Browser] --> B[Express]
+  B --> C[TMDB movie search]
+  B --> D[MongoDB ratings and lists]
+  B --> E[Google sign-in]
+```
+
+**Handling incomplete data.** Some movie records have no poster. A placeholder keeps those titles visible and available to rate.
+
+Discover is served from the Vercel CDN. Search, sign-in, and saved lists run on Vercel Functions.
 
 ## Features
 
