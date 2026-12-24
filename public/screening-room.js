@@ -35,7 +35,7 @@ for (const film of curated) {
   byId.set(film.id, film);
   detailsLoaded.add(film.id);
 }
-const spotlight = [335984, 120467, 157336];
+let spotlight = [335984, 120467, 157336].map((id) => byId.get(id));
 const emptyFilm = {
   year: "",
   genres: [],
@@ -89,9 +89,9 @@ const titleParts = {
   157336: ["Interstellar", ""],
 };
 function drawFeature() {
-  const f = byId.get(spotlight[slide]),
-    [first, last] = titleParts[f.id];
-  $("still").src = f.backdrop;
+  const f = spotlight[slide];
+  const [first, last] = titleParts[f.id] || [f.title, ""];
+  if ($("still").src !== f.backdrop) $("still").src = f.backdrop;
   $("still").alt = "";
   $("feature-title").innerHTML =
     safe(first) + (last ? " <em>" + safe(last) + "</em>" : "");
@@ -100,6 +100,7 @@ function drawFeature() {
     f.runtime,
     f.genres.slice(0, 2).join(" / "),
   ]
+    .filter(Boolean)
     .map(safe)
     .join('<b aria-hidden="true"></b>');
   $("feature-summary").textContent = f.synopsis;
@@ -109,7 +110,7 @@ function drawFeature() {
   $("feature-save").setAttribute("aria-pressed", String(!!saved(f.id)));
   $("feature-watch").innerHTML = watchButton(f, "button glass");
   $("slide-index").innerHTML =
-    String(slide + 1).padStart(2, "0") + " <em>/ 03</em>";
+    String(slide + 1).padStart(2, "0") + " <em>/ " + String(spotlight.length).padStart(2, "0") + "</em>";
 }
 
 function requireAccount(id) {
@@ -601,14 +602,63 @@ function share() {
 document.querySelectorAll("[data-icon]").forEach((el) => {
   el.innerHTML = icon(el.dataset.icon);
 });
-$("feature-open").onclick = () => openDetail(spotlight[slide]);
-$("feature-save").onclick = () => toggle(spotlight[slide]);
+$("feature-open").onclick = () => openDetail(spotlight[slide].id);
+$("feature-save").onclick = () => toggle(spotlight[slide].id);
 function changeSlide(n) {
   slide = (slide + n + spotlight.length) % spotlight.length;
   drawFeature();
 }
-$("prev").onclick = () => changeSlide(-1);
-$("next").onclick = () => changeSlide(1);
+let rotation;
+function setRotation(enabled) {
+  clearInterval(rotation);
+  rotation = null;
+  $("rotate").textContent = enabled ? "Ⅱ" : "▶";
+  $("rotate").setAttribute("aria-label", enabled ? "Pause carousel" : "Play carousel");
+  if (enabled) rotation = setInterval(() => {
+    if (document.hidden || $("feature").hidden || document.querySelector("dialog[open]")) return;
+    if ($("feature").querySelector("button:not(#rotate):hover") ||
+        ($("feature").contains(document.activeElement) && document.activeElement !== $("rotate"))) return;
+    changeSlide(1);
+  }, 8000);
+}
+$("rotate").onclick = () => setRotation(!rotation);
+function stepFeature(direction) {
+  setRotation(false);
+  changeSlide(direction);
+}
+$("prev").onclick = () => stepFeature(-1);
+$("next").onclick = () => stepFeature(1);
+
+async function loadSpotlight() {
+  try {
+    const response = await fetch("/api/catalog?q=&page=1");
+    if (!response.ok) return;
+    const data = await response.json();
+    const picks = deduplicate(data.films)
+      .filter((film) => film.title && film.backdrop)
+      .slice(0, 5);
+    if (!picks.length) return;
+    const results = await Promise.allSettled(picks.map(async (film) => {
+      const image = new Image();
+      image.src = film.backdrop;
+      await image.decode();
+      return film;
+    }));
+    const ready = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    if (!ready.length) return;
+    for (const film of ready) {
+      if (!detailsLoaded.has(film.id)) byId.set(film.id, film);
+    }
+    spotlight = ready;
+    slide = 0;
+    $("feature-label").textContent = "Now playing";
+    $("prev").hidden = $("next").hidden = $("rotate").hidden = ready.length === 1;
+    drawFeature();
+    setRotation(ready.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  } catch {
+    // Keep the bundled spotlight available when the feed or artwork is offline.
+  }
+}
 
 $("more").onclick = () => {
   if ($("query").value.trim() || collection === "now") {
@@ -744,3 +794,4 @@ $("query").value = state.staticDiscover
   : state.query;
 updateCatalog();
 if (state.filmId) openDetail(state.filmId);
+if (state.page === "discover") loadSpotlight();

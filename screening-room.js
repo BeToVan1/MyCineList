@@ -45,6 +45,9 @@ function filmData(movie) {
       ? movie.genres.map((g) => genreNames[g.id] || g.name)
       : (movie.genre_ids || []).map((id) => genreNames[id]).filter(Boolean),
     score: movie.vote_average || null,
+    backdrop: movie.backdrop_path
+      ? "https://image.tmdb.org/t/p/w1280" + movie.backdrop_path
+      : "",
     runtime: minutes
       ? [
           Math.floor(minutes / 60) && Math.floor(minutes / 60) + "h",
