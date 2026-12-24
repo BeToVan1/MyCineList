@@ -612,16 +612,13 @@ let rotation;
 function setRotation(enabled) {
   clearInterval(rotation);
   rotation = null;
-  $("rotate").textContent = enabled ? "Ⅱ" : "▶";
-  $("rotate").setAttribute("aria-label", enabled ? "Pause carousel" : "Play carousel");
   if (enabled) rotation = setInterval(() => {
     if (document.hidden || $("feature").hidden || document.querySelector("dialog[open]")) return;
-    if ($("feature").querySelector("button:not(#rotate):hover") ||
-        ($("feature").contains(document.activeElement) && document.activeElement !== $("rotate"))) return;
+    if ($("feature").querySelector("button:hover") ||
+        $("feature").contains(document.activeElement)) return;
     changeSlide(1);
   }, 8000);
 }
-$("rotate").onclick = () => setRotation(!rotation);
 function stepFeature(direction) {
   setRotation(false);
   changeSlide(direction);
@@ -652,7 +649,7 @@ async function loadSpotlight() {
     spotlight = ready;
     slide = 0;
     $("feature-label").textContent = "Now playing";
-    $("prev").hidden = $("next").hidden = $("rotate").hidden = ready.length === 1;
+    $("prev").hidden = $("next").hidden = ready.length === 1;
     drawFeature();
     setRotation(ready.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
   } catch {
